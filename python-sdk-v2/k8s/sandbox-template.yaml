@@ -33,6 +33,8 @@ spec:
         env:
         - name: GOOGLE_APPLICATION_CREDENTIALS
           value: "/var/run/secrets/workload-identity/token"
+        - name: GCP_PROJECT_ID
+          value: "project-f4bf14cd-283f-4722-b76"
         resources:
           requests:
             memory: "512Mi"

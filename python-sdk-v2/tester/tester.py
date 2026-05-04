@@ -75,9 +75,23 @@ class PythonSDKV2Tester:
         print("✅ Sandbox is ready")
         
         # Initialize GCS helper
-        base_url = f"http://localhost:{self.sandbox.get_pod_ip()}:8888"
+        # Get the correct base URL from the sandbox connection
+        conn_strategy = self.sandbox.connector.get_conn_strategy()
+        
+        # Debug the connection strategy
+        print(f"   Connection strategy type: {type(conn_strategy).__name__}")
+        if hasattr(conn_strategy, 'local_port'):
+            print(f"   Local port: {conn_strategy.local_port}")
+        if hasattr(conn_strategy, 'port_forward_process'):
+            print(f"   Port forward process: {conn_strategy.port_forward_process}")
+        if hasattr(conn_strategy, 'config'):
+            print(f"   Config: {conn_strategy.config}")
+        
+        # Use the sandbox client directly for command execution
+        # The LocalTunnelConnectionStrategy handles all tunneling automatically
+        print(f"   Using sandbox client for command execution")
         self.gcs_helper = EnhancedGCSHelper(
-            base_url=base_url,
+            sandbox=self.sandbox,
             project_id=PROJECT_ID
         )
         

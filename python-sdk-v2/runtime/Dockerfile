@@ -8,8 +8,9 @@ WORKDIR /app
 COPY requirements.in .
 RUN pip install --no-cache-dir -r requirements.in
 
-# Copy the main application
+# Copy the main application and scripts
 COPY main.py .
+COPY scripts/ ./scripts/
 
 # Create non-root user for security
 RUN useradd -m -u 1000 sandbox && \

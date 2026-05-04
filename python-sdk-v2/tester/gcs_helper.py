@@ -20,15 +20,15 @@ class GCSOperationResult:
 class EnhancedGCSHelper:
     """Enhanced GCS helper with comprehensive operations."""
     
-    def __init__(self, base_url: str, project_id: Optional[str] = None):
+    def __init__(self, sandbox, project_id: Optional[str] = None):
         """
         Initialize GCS helper.
         
         Args:
-            base_url: Base URL of sandbox runtime
+            sandbox: SandboxClient instance for executing commands
             project_id: GCP project ID (optional)
         """
-        self.base_url = base_url.rstrip('/')
+        self.sandbox = sandbox
         self.project_id = project_id
     
     def pull_from_gcs(self, gcs_path: str, local_path: str) -> GCSOperationResult:
@@ -43,31 +43,38 @@ class EnhancedGCSHelper:
             GCSOperationResult with pull details
         """
         try:
-            request_data = {
-                "gcs_path": gcs_path,
-                "local_path": local_path,
-                "project_id": self.project_id
-            }
+            # Build command for GCS pull script
+            cmd = [
+                "python3", "/app/scripts/gcs_pull.py",
+                "--gcs-path", gcs_path,
+                "--local-path", local_path
+            ]
             
-            response = requests.post(f"{self.base_url}/gcs/pull", json=request_data)
+            if self.project_id:
+                cmd.extend(["--project-id", self.project_id])
             
-            if response.status_code == 200:
-                result = response.json()
+            # Execute command in sandbox
+            result = self.sandbox.commands.run(" ".join(cmd))
+            
+            if result.exit_code == 0:
+                # Parse JSON output from script
+                import json
+                script_result = json.loads(result.stdout)
                 return GCSOperationResult(
-                    success=result["success"],
-                    message=result["message"],
-                    data=result
+                    success=script_result["success"],
+                    message=script_result["message"],
+                    data=script_result
                 )
             else:
                 return GCSOperationResult(
                     success=False,
-                    message=f"Pull failed: {response.text}"
+                    message=f"Pull failed: {result.stderr}"
                 )
                 
         except Exception as e:
             return GCSOperationResult(
                 success=False,
-                message=f"Pull error: {str(e)}"
+                message=f"Pull failed: {str(e)}"
             )
     
     def push_to_gcs(self, gcs_path: str, local_path: str, 
@@ -84,26 +91,33 @@ class EnhancedGCSHelper:
             GCSOperationResult with push details
         """
         try:
-            request_data = {
-                "gcs_path": gcs_path,
-                "local_path": local_path,
-                "project_id": self.project_id,
-                "version_strategy": version_strategy
-            }
+            # Build command for GCS push script
+            cmd = [
+                "python3", "/app/scripts/gcs_push.py",
+                "--gcs-path", gcs_path,
+                "--local-path", local_path,
+                "--version-strategy", version_strategy
+            ]
             
-            response = requests.post(f"{self.base_url}/gcs/push", json=request_data)
+            if self.project_id:
+                cmd.extend(["--project-id", self.project_id])
             
-            if response.status_code == 200:
-                result = response.json()
+            # Execute command in sandbox
+            result = self.sandbox.commands.run(" ".join(cmd))
+            
+            if result.exit_code == 0:
+                # Parse JSON output from script
+                import json
+                script_result = json.loads(result.stdout)
                 return GCSOperationResult(
-                    success=result["success"],
-                    message=result["message"],
-                    data=result
+                    success=script_result["success"],
+                    message=script_result["message"],
+                    data=script_result
                 )
             else:
                 return GCSOperationResult(
                     success=False,
-                    message=f"Push failed: {response.text}"
+                    message=f"Push failed: {result.stderr}"
                 )
                 
         except Exception as e:
@@ -126,26 +140,33 @@ class EnhancedGCSHelper:
             GCSOperationResult with sync details
         """
         try:
-            request_data = {
-                "gcs_path": gcs_path,
-                "local_path": local_path,
-                "project_id": self.project_id,
-                "direction": direction
-            }
+            # Build command for GCS sync script
+            cmd = [
+                "python3", "/app/scripts/gcs_sync.py",
+                "--gcs-path", gcs_path,
+                "--local-path", local_path,
+                "--direction", direction
+            ]
             
-            response = requests.post(f"{self.base_url}/gcs/sync", json=request_data)
+            if self.project_id:
+                cmd.extend(["--project-id", self.project_id])
             
-            if response.status_code == 200:
-                result = response.json()
+            # Execute command in sandbox
+            result = self.sandbox.commands.run(" ".join(cmd))
+            
+            if result.exit_code == 0:
+                # Parse JSON output from script
+                import json
+                script_result = json.loads(result.stdout)
                 return GCSOperationResult(
-                    success=result["success"],
-                    message=result["message"],
-                    data=result
+                    success=script_result["success"],
+                    message=script_result["message"],
+                    data=script_result
                 )
             else:
                 return GCSOperationResult(
                     success=False,
-                    message=f"Sync failed: {response.text}"
+                    message=f"Sync failed: {result.stderr}"
                 )
                 
         except Exception as e:
@@ -166,25 +187,36 @@ class EnhancedGCSHelper:
             GCSOperationResult with file list
         """
         try:
-            request_data = {
-                "gcs_path": gcs_path,
-                "project_id": self.project_id,
-                "recursive": recursive
-            }
+            # Build command for GCS list script
+            cmd = [
+                "python3", "/app/scripts/gcs_list.py",
+                "--gcs-path", gcs_path
+            ]
             
-            response = requests.post(f"{self.base_url}/gcs/list", json=request_data)
+            if recursive:
+                cmd.append("--recursive")
+            else:
+                cmd.append("--no-recursive")
             
-            if response.status_code == 200:
-                result = response.json()
+            if self.project_id:
+                cmd.extend(["--project-id", self.project_id])
+            
+            # Execute command in sandbox
+            result = self.sandbox.commands.run(" ".join(cmd))
+            
+            if result.exit_code == 0:
+                # Parse JSON output from script
+                import json
+                script_result = json.loads(result.stdout)
                 return GCSOperationResult(
-                    success=result["success"],
-                    message=f"Listed {result['count']} files",
-                    data=result
+                    success=script_result["success"],
+                    message=f"Listed {script_result.get('count', 0)} files",
+                    data=script_result
                 )
             else:
                 return GCSOperationResult(
                     success=False,
-                    message=f"List failed: {response.text}"
+                    message=f"List failed: {result.stderr}"
                 )
                 
         except Exception as e:
@@ -205,25 +237,32 @@ class EnhancedGCSHelper:
             GCSOperationResult with differences
         """
         try:
-            request_data = {
-                "gcs_path": gcs_path,
-                "local_path": local_path,
-                "project_id": self.project_id
-            }
+            # Build command for GCS diff script
+            cmd = [
+                "python3", "/app/scripts/gcs_diff.py",
+                "--gcs-path", gcs_path,
+                "--local-path", local_path
+            ]
             
-            response = requests.post(f"{self.base_url}/gcs/diff", json=request_data)
+            if self.project_id:
+                cmd.extend(["--project-id", self.project_id])
             
-            if response.status_code == 200:
-                result = response.json()
+            # Execute command in sandbox
+            result = self.sandbox.commands.run(" ".join(cmd))
+            
+            if result.exit_code == 0:
+                # Parse JSON output from script
+                import json
+                script_result = json.loads(result.stdout)
                 return GCSOperationResult(
-                    success=result["success"],
-                    message=f"Found {result['differences_count']} differences",
-                    data=result
+                    success=script_result["success"],
+                    message=f"Found {script_result.get('differences_count', 0)} differences",
+                    data=script_result
                 )
             else:
                 return GCSOperationResult(
                     success=False,
-                    message=f"Diff failed: {response.text}"
+                    message=f"Diff failed: {result.stderr}"
                 )
                 
         except Exception as e:
@@ -319,21 +358,18 @@ class EnhancedGCSHelper:
             GCSOperationResult with command output
         """
         try:
-            request_data = {"command": command}
-            response = requests.post(f"{self.base_url}/execute", json=request_data)
+            # Execute command directly using sandbox client
+            result = self.sandbox.commands.run(command)
             
-            if response.status_code == 200:
-                result = response.json()
-                return GCSOperationResult(
-                    success=result["exit_code"] == 0,
-                    message=f"Command executed with exit code {result['exit_code']}",
-                    data=result
-                )
-            else:
-                return GCSOperationResult(
-                    success=False,
-                    message=f"Command execution failed: {response.text}"
-                )
+            return GCSOperationResult(
+                success=result.exit_code == 0,
+                message=f"Command executed with exit code {result.exit_code}",
+                data={
+                    "exit_code": result.exit_code,
+                    "stdout": result.stdout,
+                    "stderr": result.stderr
+                }
+            )
                 
         except Exception as e:
             return GCSOperationResult(
@@ -355,8 +391,9 @@ class EnhancedGCSHelper:
         
         while time.time() - start_time < timeout:
             try:
-                response = requests.get(f"{self.base_url}/", timeout=5)
-                if response.status_code == 200:
+                # Check sandbox status
+                status, message = self.sandbox.status()
+                if status == "SandboxReady":
                     return True
             except:
                 pass
@@ -365,36 +402,36 @@ class EnhancedGCSHelper:
         return False
 
 # Convenience functions for direct usage
-def create_gcs_helper(base_url: str, project_id: Optional[str] = None) -> EnhancedGCSHelper:
+def create_gcs_helper(sandbox, project_id: Optional[str] = None) -> EnhancedGCSHelper:
     """Create an enhanced GCS helper instance."""
-    return EnhancedGCSHelper(base_url, project_id)
+    return EnhancedGCSHelper(sandbox, project_id)
 
-def pull_files(base_url: str, gcs_path: str, local_path: str, 
+def pull_files(sandbox, gcs_path: str, local_path: str, 
                project_id: Optional[str] = None) -> GCSOperationResult:
     """Convenience function for pulling files."""
-    helper = EnhancedGCSHelper(base_url, project_id)
+    helper = EnhancedGCSHelper(sandbox, project_id)
     return helper.pull_from_gcs(gcs_path, local_path)
 
-def push_files(base_url: str, gcs_path: str, local_path: str,
+def push_files(sandbox, gcs_path: str, local_path: str,
                project_id: Optional[str] = None, version_strategy: str = "timestamp") -> GCSOperationResult:
     """Convenience function for pushing files."""
-    helper = EnhancedGCSHelper(base_url, project_id)
+    helper = EnhancedGCSHelper(sandbox, project_id)
     return helper.push_to_gcs(gcs_path, local_path, version_strategy)
 
-def sync_files(base_url: str, gcs_path: str, local_path: str,
+def sync_files(sandbox, gcs_path: str, local_path: str,
                project_id: Optional[str] = None, direction: str = "both") -> GCSOperationResult:
     """Convenience function for syncing files."""
-    helper = EnhancedGCSHelper(base_url, project_id)
+    helper = EnhancedGCSHelper(sandbox, project_id)
     return helper.sync_gcs(gcs_path, local_path, direction)
 
-def list_files(base_url: str, gcs_path: str, 
+def list_files(sandbox, gcs_path: str, 
                project_id: Optional[str] = None, recursive: bool = True) -> GCSOperationResult:
     """Convenience function for listing files."""
-    helper = EnhancedGCSHelper(base_url, project_id)
+    helper = EnhancedGCSHelper(sandbox, project_id)
     return helper.list_gcs_files(gcs_path, recursive)
 
-def diff_files(base_url: str, gcs_path: str, local_path: str,
+def diff_files(sandbox, gcs_path: str, local_path: str,
                project_id: Optional[str] = None) -> GCSOperationResult:
     """Convenience function for diffing files."""
-    helper = EnhancedGCSHelper(base_url, project_id)
+    helper = EnhancedGCSHelper(sandbox, project_id)
     return helper.diff_gcs_local(gcs_path, local_path)
