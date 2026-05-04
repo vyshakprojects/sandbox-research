@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gcs-mount-test-pod-v2
+  namespace: default
+  labels:
+    app: gcs-mount-test
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  containers:
+  - name: gcs-test
+    image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime:latest
+    ports:
+    - containerPort: 8888
+    command: ["python3", "/app/test_gcs_in_cluster.py"]
+    volumeMounts:
+    - name: test-script
+      mountPath: /app/test_gcs_in_cluster.py
+      subPath: test_gcs_in_cluster.py
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: test-script
+    configMap:
+      name: gcs-test-script
+  restartPolicy: Never

@@ -1,0 +1,35 @@
+# SandboxTemplate - defines the blueprint for sandbox pods
+# Uses gVisor runtime for isolation and the custom Python runtime sandbox image
+apiVersion: extensions.agents.x-k8s.io/v1alpha1
+kind: SandboxTemplate
+metadata:
+  name: python-sandbox-template
+  namespace: default
+spec:
+  podTemplate:
+    metadata:
+      labels:
+        sandbox: python-sandbox
+        app: agent-sandbox-poc
+    spec:
+      serviceAccountName: sandbox-gcs-sa
+      runtimeClassName: gvisor
+      nodeSelector:
+        sandbox.gke.io/runtime: gvisor
+      tolerations:
+      - key: sandbox.gke.io/runtime
+        operator: Equal
+        value: gvisor
+        effect: NoSchedule
+      containers:
+      - name: python-sandbox
+        image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime:latest
+        ports:
+        - containerPort: 8888
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"

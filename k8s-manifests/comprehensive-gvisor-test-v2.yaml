@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: comprehensive-gvisor-test-v2
+  namespace: default
+  labels:
+    app: comprehensive-gvisor-test
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  runtimeClassName: gvisor
+  nodeSelector:
+    sandbox.gke.io/runtime: gvisor
+  tolerations:
+  - key: sandbox.gke.io/runtime
+    operator: Equal
+    value: gvisor
+    effect: NoSchedule
+  containers:
+  - name: gvisor-test
+    image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime:latest
+    ports:
+    - containerPort: 8888
+    command: ["python3", "/app/comprehensive_gvisor_test.py"]
+    volumeMounts:
+    - name: test-script
+      mountPath: /app/comprehensive_gvisor_test.py
+      subPath: comprehensive_gvisor_test.py
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: test-script
+    configMap:
+      name: comprehensive-test-script
+  restartPolicy: Never

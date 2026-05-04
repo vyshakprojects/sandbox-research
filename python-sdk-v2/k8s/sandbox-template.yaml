@@ -1,0 +1,56 @@
+# Sandbox template with gVisor runtime and enhanced GCS capabilities
+apiVersion: extensions.agents.x-k8s.io/v1alpha1
+kind: SandboxTemplate
+metadata:
+  name: python-sdk-v2-template-gvisor
+  namespace: default
+spec:
+  podTemplate:
+    metadata:
+      labels:
+        sandbox: python-sdk-v2-sandbox
+        app: agent-sandbox-poc
+    spec:
+      serviceAccountName: sandbox-gcs-sa
+      runtimeClassName: gvisor
+      nodeSelector:
+        sandbox.gke.io/runtime: gvisor
+      tolerations:
+      - key: sandbox.gke.io/runtime
+        operator: Equal
+        value: gvisor
+        effect: NoSchedule
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+      - name: python-sdk-v2-sandbox
+        image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/python-sdk-v2-runtime:latest
+        ports:
+        - containerPort: 8888
+          name: http
+        env:
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: "/var/run/secrets/workload-identity/token"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8888
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8888
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3

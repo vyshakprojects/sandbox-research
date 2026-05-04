@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: refactor-test-pod
+  namespace: default
+  labels:
+    app: refactor-test
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  runtimeClassName: gvisor
+  nodeSelector:
+    sandbox.gke.io/runtime: gvisor
+  tolerations:
+  - key: sandbox.gke.io/runtime
+    operator: Equal
+    value: gvisor
+    effect: NoSchedule
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+  - name: refactor-test
+    image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime-python-sdk:latest
+    ports:
+    - containerPort: 8888
+    command: ["python3", "/app/tester/kubernetes_refactor_test.py"]
+    volumeMounts:
+    - name: test-script
+      mountPath: /app/tester/kubernetes_refactor_test.py
+      subPath: kubernetes_refactor_test.py
+    - name: gcs-mounts
+      mountPath: /mnt/gcs
+    env:
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: "/var/run/secrets/workload-identity/token"
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: test-script
+    configMap:
+      name: refactor-test-script
+  - name: gcs-mounts
+    emptyDir:
+      sizeLimit: 1Gi
+  restartPolicy: Never

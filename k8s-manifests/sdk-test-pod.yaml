@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sdk-gcs-test-pod
+  namespace: default
+  labels:
+    app: sdk-gcs-test
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  containers:
+  - name: sdk-test
+    image: python:3.11-slim
+    command: ["python3", "/app/test_sdk_gcs.py"]
+    volumeMounts:
+    - name: test-script
+      mountPath: /app/test_sdk_gcs.py
+      subPath: test_sdk_gcs.py
+    - name: tester-code
+      mountPath: /app/tester
+    env:
+    - name: PYTHONPATH
+      value: "/app/tester:/app"
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: test-script
+    configMap:
+      name: sdk-test-script
+  - name: tester-code
+    configMap:
+      name: tester-code
+  restartPolicy: Never

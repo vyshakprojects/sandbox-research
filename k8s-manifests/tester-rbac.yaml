@@ -1,0 +1,40 @@
+# RBAC for the tester pod to create/manage SandboxClaims and Sandboxes
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-tester-sa
+  namespace: default
+  annotations:
+    iam.gke.io/gcp-service-account: sandbox-gcs-sa@project-f4bf14cd-283f-4722-b76.iam.gserviceaccount.com
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sandbox-tester-role
+rules:
+  # SandboxClaim CRUD
+  - apiGroups: ["extensions.agents.x-k8s.io"]
+    resources: ["sandboxclaims"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  # Sandbox read access
+  - apiGroups: ["agents.x-k8s.io"]
+    resources: ["sandboxes"]
+    verbs: ["get", "list", "watch"]
+  # Pod access for port-forward / status
+  - apiGroups: [""]
+    resources: ["pods", "pods/portforward", "services"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sandbox-tester-binding
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-tester-sa
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: sandbox-tester-role
+  apiGroup: rbac.authorization.k8s.io

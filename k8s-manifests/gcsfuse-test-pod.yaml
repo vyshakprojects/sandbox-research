@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gcsfuse-test-pod
+  namespace: default
+  labels:
+    app: gcsfuse-test
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  runtimeClassName: gvisor
+  nodeSelector:
+    sandbox.gke.io/runtime: gvisor
+  tolerations:
+  - key: sandbox.gke.io/runtime
+    operator: Equal
+    value: gvisor
+    effect: NoSchedule
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+  - name: gcsfuse-test
+    image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime-gcsfuse:latest
+    ports:
+    - containerPort: 8888
+    securityContext:
+      capabilities:
+        add:
+        - SYS_ADMIN
+    command: ["python3", "/app/test_gcsfuse.py"]
+    volumeMounts:
+    - name: test-script
+      mountPath: /app/test_gcsfuse.py
+      subPath: test_gcsfuse.py
+    - name: client-script
+      mountPath: /app/gcsfuse_client.py
+      subPath: gcsfuse_client.py
+    - name: gcs-mounts
+      mountPath: /mnt/gcs
+    env:
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: "/var/run/secrets/workload-identity/token"
+    - name: PYTHONPATH
+      value: "/app"
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: test-script
+    configMap:
+      name: gcsfuse-test-script
+  - name: client-script
+    configMap:
+      name: gcsfuse-client-script
+  - name: gcs-mounts
+    emptyDir:
+      sizeLimit: 1Gi

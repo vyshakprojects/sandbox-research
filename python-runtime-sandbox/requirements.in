@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+google-cloud-storage
+python-multipart
+pandas
+scikit-learn
+lightgbm

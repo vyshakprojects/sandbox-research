@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gcsfuse-debug-pod
+  namespace: default
+  labels:
+    app: gcsfuse-debug
+spec:
+  serviceAccountName: sandbox-gcs-sa
+  runtimeClassName: gvisor
+  nodeSelector:
+    sandbox.gke.io/runtime: gvisor
+  tolerations:
+  - key: sandbox.gke.io/runtime
+    operator: Equal
+    value: gvisor
+    effect: NoSchedule
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+  - name: gcsfuse-debug
+    image: us-central1-docker.pkg.dev/project-f4bf14cd-283f-4722-b76/agent-sandbox-repo/sandbox-runtime-gcsfuse:latest
+    securityContext:
+      capabilities:
+        add:
+        - SYS_ADMIN
+    command: ["python3", "/app/debug_gcsfuse.py"]
+    volumeMounts:
+    - name: debug-script
+      mountPath: /app/debug_gcsfuse.py
+      subPath: debug_gcsfuse.py
+    - name: gcs-mounts
+      mountPath: /mnt/gcs
+    env:
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      value: "/var/run/secrets/workload-identity/token"
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "200m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+  volumes:
+  - name: debug-script
+    configMap:
+      name: gcsfuse-debug-script
+  - name: gcs-mounts
+    emptyDir:
+      sizeLimit: 1Gi

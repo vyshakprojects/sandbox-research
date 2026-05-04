@@ -1,0 +1,4 @@
+k8s-agent-sandbox
+kubernetes
+requests
+google-cloud-storage
